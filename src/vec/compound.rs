@@ -2,17 +2,17 @@ use undo::Edit;
 
 use super::vec_edit::VecEdit;
 
-pub struct CompoundEdit<T> {
+pub struct CompoundEdit<T: Clone> {
     edits: Vec<VecEdit<T>>,
 }
 
-impl<T> CompoundEdit<T> {
+impl<T: Clone> CompoundEdit<T> {
     pub fn new(edits: Vec<VecEdit<T>>) -> Self {
         Self { edits }
     }
 }
 
-impl<T> Edit for CompoundEdit<T> {
+impl<T: Clone> Edit for CompoundEdit<T> {
     type Target = Vec<T>;
     type Output = ();
 
