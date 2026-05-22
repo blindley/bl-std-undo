@@ -2,6 +2,10 @@
 name = "bl-std-undo"
 version = "0.1.0"
 edition = "2024"
+description = "Undo operations for standard containers"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/blindley/bl-std-undo"
 
 [dependencies]
 anyhow = "1.0.102"
