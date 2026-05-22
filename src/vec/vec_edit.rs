@@ -3,7 +3,10 @@ use undo::Edit;
 use super::compound::CompoundEdit;
 use super::extend::{Extend, UnExtend};
 use super::insert::{Insert, UnInsert};
+use super::replace::Replace;
 use super::resize::Resize;
+use super::rotate::{RotateLeft, RotateRight};
+use super::set::{Set, Swap};
 
 pub enum VecEdit<T: Clone> {
     Compound(CompoundEdit<T>),
@@ -12,6 +15,11 @@ pub enum VecEdit<T: Clone> {
     Insert(Insert<T>),
     UnInsert(UnInsert<T>),
     Resize(Resize<T>),
+    Replace(Replace<T>),
+    SetValue(Set<T>),
+    Swap(Swap<T>),
+    RotateLeft(RotateLeft<T>),
+    RotateRight(RotateRight<T>),
 }
 
 impl<T: Clone> VecEdit<T> {
@@ -38,6 +46,30 @@ impl<T: Clone> VecEdit<T> {
     pub fn new_resize(new_len: usize, value: T) -> Self {
         Self::Resize(Resize::new(new_len, value))
     }
+
+    pub fn new_replace(elements: Vec<T>) -> Self {
+        Self::Replace(Replace::new(elements))
+    }
+
+    pub fn new_clear() -> Self {
+        Self::Replace(Replace::new(vec![]))
+    }
+
+    pub fn new_set_value(index: usize, value: T) -> Self {
+        Self::SetValue(Set::new(index, value))
+    }
+
+    pub fn new_swap(index0: usize, index1: usize) -> Self {
+        Self::Swap(Swap::new(index0, index1))
+    }
+
+    pub fn new_rotate_left(range: std::ops::Range<usize>, mid: usize) -> Self {
+        Self::RotateLeft(RotateLeft::new(range, mid))
+    }
+
+    pub fn new_rotate_right(range: std::ops::Range<usize>, mid: usize) -> Self {
+        Self::RotateRight(RotateRight::new(range, mid))
+    }
 }
 
 impl<T: Clone> Edit for VecEdit<T> {
@@ -52,6 +84,11 @@ impl<T: Clone> Edit for VecEdit<T> {
             Self::Insert(edit) => edit.edit(target),
             Self::UnInsert(edit) => edit.edit(target),
             Self::Resize(edit) => edit.edit(target),
+            Self::Replace(edit) => edit.edit(target),
+            Self::SetValue(edit) => edit.edit(target),
+            Self::Swap(edit) => edit.edit(target),
+            Self::RotateLeft(edit) => edit.edit(target),
+            Self::RotateRight(edit) => edit.edit(target),
         }
     }
 
@@ -63,6 +100,11 @@ impl<T: Clone> Edit for VecEdit<T> {
             Self::Insert(edit) => edit.undo(target),
             Self::UnInsert(edit) => edit.undo(target),
             Self::Resize(edit) => edit.undo(target),
+            Self::Replace(edit) => edit.undo(target),
+            Self::SetValue(edit) => edit.undo(target),
+            Self::Swap(edit) => edit.undo(target),
+            Self::RotateLeft(edit) => edit.undo(target),
+            Self::RotateRight(edit) => edit.undo(target),
         }
     }
 }
@@ -79,6 +121,9 @@ mod tests {
         subtest_insert();
         subtest_uninsert();
         subtest_resize();
+        subtest_set_value();
+        subtest_swap();
+        subtest_rotate();
     }
 
     fn subtest_compound() {
@@ -158,5 +203,47 @@ mod tests {
         assert_eq!(v, vec![0, 1, 2, 3, 4]);
         edit.redo(&mut v);
         assert_eq!(v, vec![0, 1]);
+    }
+
+    fn subtest_set_value() {
+        let mut v = vec![0, 1, 2];
+        let mut edit = VecEdit::new_set_value(1, 99);
+        edit.edit(&mut v);
+        assert_eq!(v, vec![0, 99, 2]);
+        edit.undo(&mut v);
+        assert_eq!(v, vec![0, 1, 2]);
+        edit.redo(&mut v);
+        assert_eq!(v, vec![0, 99, 2]);
+    }
+
+    fn subtest_swap() {
+        let mut v = vec![0, 1, 2];
+        let mut edit = VecEdit::new_swap(0, 2);
+        edit.edit(&mut v);
+        assert_eq!(v, vec![2, 1, 0]);
+        edit.undo(&mut v);
+        assert_eq!(v, vec![0, 1, 2]);
+        edit.redo(&mut v);
+        assert_eq!(v, vec![2, 1, 0]);
+    }
+
+    fn subtest_rotate() {
+        let mut v = vec![-999, 0, 1, 2, 3, 4, 999];
+        let mut edit = VecEdit::new_rotate_left(1..6, 2);
+        edit.edit(&mut v);
+        assert_eq!(v, vec![-999, 2, 3, 4, 0, 1, 999]);
+        edit.undo(&mut v);
+        assert_eq!(v, vec![-999, 0, 1, 2, 3, 4, 999]);
+        edit.redo(&mut v);
+        assert_eq!(v, vec![-999, 2, 3, 4, 0, 1, 999]);
+
+        let mut v = vec![-999, 0, 1, 2, 3, 4, 999];
+        let mut edit = VecEdit::new_rotate_right(1..6, 2);
+        edit.edit(&mut v);
+        assert_eq!(v, vec![-999, 3, 4, 0, 1, 2, 999]);
+        edit.undo(&mut v);
+        assert_eq!(v, vec![-999, 0, 1, 2, 3, 4, 999]);
+        edit.redo(&mut v);
+        assert_eq!(v, vec![-999, 3, 4, 0, 1, 2, 999]);
     }
 }
