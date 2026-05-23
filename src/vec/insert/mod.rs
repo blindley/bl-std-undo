@@ -1,5 +1,5 @@
 mod insert;
-use insert::{insert_multi, remove_multi};
+pub use insert::{insert_multi, remove_multi};
 
 use undo::Edit;
 
